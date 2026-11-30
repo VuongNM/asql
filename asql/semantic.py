@@ -251,17 +251,19 @@ class Checker:
         for table in tree.find_all(exp.Table):
             for c in known.get(where(table)) or ():
                 columns.setdefault(c.lower(), table.alias_or_name)
+        told = set()
         for e in analysis.edits:
             if e.kind != "const" or e.end - e.start != 1:
                 continue
             word = analysis.tokens[e.start].text
-            if word.lower() in columns:
-                owner = columns[word.lower()]
-                owner = self.project.display(back[owner]) if owner in back else owner
-                self._fail(nid, e.line, "%s is both the constant %s and a column of %s, and the constant wins: "
-                           "this would read %s as its value. Rename the constant, or write the column "
-                           "with its table in front (t.%s)."
-                           % (word, self.project.display(e.target), owner, word, word))
+            if word.lower() not in columns or (e.line, word.lower()) in told:
+                continue
+            told.add((e.line, word.lower()))  # once per line, however often the name appears on it
+            owner = columns[word.lower()]
+            owner = self.project.display(back[owner]) if owner in back else owner
+            self._fail(nid, e.line, "%s is a column of %s and also the constant %s. Names ignore case, so "
+                       "the constant's value would be used for both. Rename the constant, or write the "
+                       "column as t.%s." % (word.lower(), owner, self.project.display(e.target), word.lower()))
 
     def _real_tables(self):
         """The real tables as the parser wants them ({schema: {table: {column: type}}}) and as we do."""

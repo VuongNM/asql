@@ -2,38 +2,146 @@
 
 [![tests](https://github.com/VuongNM/asql/actions/workflows/tests.yml/badge.svg)](https://github.com/VuongNM/asql/actions/workflows/tests.yml)
 
-SQL where you can name things: queries, constants, and small functions. One
-file is one table, and the file's path is the table's name.
-
-ASQL compiles to plain SQL and runs on the database you already have. It
-checks your columns before anything runs, and when it builds tables it keeps
-the old one until the new one has passed its tests.
+ASQL is SQL with variables. You can give a query a name (`LET`), give a value
+a name (`CONST`), and split a project into files that read each other. It
+compiles to ordinary SQL and runs on the database you already use.
 
 ```sql
--- core.backend.retail.RevenuePerCustomer.asql
-CONST MIN_AMOUNT INTEGER = 100;
+-- shop/Orders.asql
+CONST LIVE = ('paid', 'shipped');
+CONST BIG_ORDER = 10000;
 
-LET orders AS
-SELECT * FROM Orders.counted WHERE amount >= MIN_AMOUNT;
+LET counted AS
+SELECT * FROM orders WHERE status IN LIVE;
 
-LET revenue_per_customer AS
-SELECT c.customer_id, c.name, sum(o.amount) AS revenue
-FROM Customers c
-LEFT JOIN orders o ON o.customer_id = c.customer_id
-GROUP BY c.customer_id, c.name;
+LET big AS
+SELECT * FROM counted WHERE amount_cents >= BIG_ORDER;
 
-SELECT * FROM revenue_per_customer ORDER BY revenue DESC;
+SELECT * FROM counted;
 
-EXPECT UNIQUE (customer_id);
-EXPECT revenue >= 0;
+EXPECT UNIQUE (id);
+EXPECT amount_cents >= 0;
 ```
 
-`Orders.counted` is a `LET` inside the file next door. `Customers` is another
-file in the same folder. You register nothing, and there is no template
-language. It is SQL plus `LET`, `CONST`, `IMPORT`, `EXPECT`, and two statements
-about storage.
+There is also a short page about it: https://vuongnm.github.io/asql/
 
-A short page on the idea: **https://vuongnm.github.io/asql/**
+## Why it is built this way
+
+Two reasons: to organize SQL code better, and to help you write better SQL.
+Most of what ASQL does or refuses to do comes from one of them.
+
+### 1. Organizing the code
+
+SQL has no good way to reuse a piece of a query. A CTE only lives inside one
+statement. A number like "a big order is 10000 or more" can't be named at all.
+In a real project you end up pasting the same lines into every report:
+
+```sql
+-- revenue.sql
+SELECT customer_id, sum(amount_cents)
+FROM orders
+WHERE status IN ('paid', 'shipped')
+GROUP BY customer_id;
+
+-- big_spenders.sql
+SELECT customer_id, count(*)
+FROM orders
+WHERE status IN ('paid', 'shipped') AND amount_cents >= 10000
+GROUP BY customer_id;
+```
+
+Then the rule changes and you go looking for every copy.
+
+In ASQL the rule lives in one file, `shop/Orders.asql` above. Other files read
+it by name:
+
+```sql
+-- reports/Revenue.asql
+SELECT customer_id, sum(amount_cents) AS revenue
+FROM shop.Orders.counted
+GROUP BY customer_id;
+```
+
+```sql
+-- reports/BigSpenders.asql
+SELECT customer_id, count(*) AS big_orders
+FROM shop.Orders.big
+GROUP BY customer_id;
+```
+
+`shop.Orders.big` is the `LET big` inside `shop/Orders.asql`. The path of a
+file is its name, and we did that on purpose. There is no list of models to
+keep up to date and no `ref()` to call. When you read a name you already know
+which file to open.
+
+Your database never sees any of this. It gets plain SQL:
+
+```
+$ asql compile reports.BigSpenders
+WITH
+  shop__Orders__counted AS (
+    SELECT * FROM orders WHERE status IN ('paid', 'shipped')
+  ),
+  shop__Orders__big AS (
+    SELECT * FROM shop__Orders__counted AS counted WHERE amount_cents >= 10000
+  )
+SELECT customer_id, count(*) AS big_orders
+FROM shop__Orders__big AS big
+GROUP BY customer_id;
+```
+
+Why a new word, `LET`, when SQL has `WITH`? Because `WITH` belongs to one
+statement. A `LET` belongs to the file, so the statements after it can read
+it, and so can other files. You can still write `WITH` inside any query.
+
+### 2. Writing better code
+
+SQL tells you about mistakes late. A misspelt column fails when the job runs
+at night. Some mistakes never fail. They give you wrong numbers.
+
+`asql check` reads the whole project and finds these without running a query:
+
+```
+$ asql check
+error: reports/Revenue.asql:1: there is no column named amount_cent. Did you mean amount_cents? (counted has id, customer_id, status, amount_cents, created_at)
+error: reports/Paid.asql:2: status is a column of orders and also the constant reports.Paid.STATUS. Names ignore case, so the constant's value would be used for both. Rename the constant, or write the column as t.status.
+```
+
+The second one is the kind that never fails by itself. The query was
+`WHERE status = STATUS`, which would have compared `'paid'` with `'paid'` and
+returned every row.
+
+ASQL can check this much because a `.asql` file is still SQL. This is the
+reason it has no template language like Jinja. A template is not SQL until
+something renders it, so nothing can check it before then. Here an ordinary
+SQL parser reads each file, and from that ASQL works out the columns and types
+of every query in the project.
+
+Bad data is handled the same way, before it reaches anyone. The tests go at
+the bottom of the file they test. These are from `examples/quickstart`:
+
+```sql
+EXPECT UNIQUE (ride_id);
+EXPECT minutes > 0;
+EXPECT station_id IN (SELECT id FROM stations);
+```
+
+`asql build` writes the new table next to the old one and runs the tests on
+the new one. If a test fails, the old table stays where it is:
+
+```
+$ asql build
+  FAILED   Rides            EXPECT station_id IN (SELECT id FROM stations): 1 row breaks it
+  skipped  BusiestStations  needs Rides
+  skipped  LongRides        not run
+0 built, 1 failed, 2 skipped in bikes.sqlite (0.0 s)
+Old tables were left as they were. Fix the problem, then run: asql build --changed
+```
+
+Two more rules come from the same idea. ASQL will not replace a table it did
+not build, so a file called `orders.asql` can't overwrite your raw `orders`
+table. And when a name could mean two things, ASQL stops and tells you
+instead of picking one.
 
 ## Install
 
@@ -77,44 +185,15 @@ asql build
 3 built in bikes.sqlite (0.0 s)
 ```
 
-The [tutorial](docs/tutorial.md) takes ten minutes and goes through this
-project line by line, including what happens when a build fails.
+The [tutorial](docs/tutorial.md) takes about ten minutes. It goes through this
+project line by line and breaks a build on purpose.
 
-## What you get
+## What else is in it
 
-**A language that stays SQL.** `LET name AS <query>` names a query.
-`LET f(a, b) AS <query>` gives it arguments. `CONST` holds a value. The
-compiler turns them into one `WITH` query you can read and paste anywhere.
-[The language](docs/language.md)
-
-**Names from the file tree.** `core/backend/retail/Orders.asql` is
-`core.backend.retail.Orders`. Any file can read it, or reach one `LET` inside
-it with `core.backend.retail.Orders.counted`.
-
-**Mistakes caught before the database sees them.**
-
-```
-$ asql check
-error: BusiestStations.asql:3: there is no column named minuts in r. Did you mean minutes? (it has ride_id, bike_id, station_id, day, minutes, is_member)
-```
-
-`asql check` works out the columns and types of every `LET` and every file
-from your `CREATE TABLE` statements. It runs no query.
-
-**Builds that keep the old table until the new one is good.** `asql build`
-writes each new table beside the old one, runs the `EXPECT` tests on it, and
-swaps the two only if they pass. You also get incremental tables, views,
-`--changed` to skip what is up to date, and a run log.
-[Building tables](docs/builds.md)
-
-**Schedules written next to the query.** `PERSIST orders DAILY AT 07:00` and
-`PERSIST revenue AFTER orders DAILY AT 07:30`, with a rule for what to do when
-an input did not arrive. [Schedules](docs/schedules.md)
-
-**The tools around it.** Column lineage, an interactive session, a formatter
-that only touches layout, a generated HTML docs page, and a small VS Code
-extension.
-[Commands](docs/commands.md)
+- `LET` with arguments, for a query you need with different values: [The language](docs/language.md)
+- Views and incremental tables, and `--changed` to rebuild only what changed: [Building tables](docs/builds.md)
+- Tables written on a schedule, `PERSIST orders DAILY AT 07:00`: [Schedules](docs/schedules.md)
+- Column lineage, an interactive session, a formatter, a generated docs page and a small VS Code extension: [Commands](docs/commands.md)
 
 ## Databases
 

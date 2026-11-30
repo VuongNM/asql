@@ -150,7 +150,8 @@ class ConstantsTest(Case):
         self.project({"A.asql": "CONST STATUS = 'paid';\nSELECT id, status FROM orders WHERE status = STATUS;"})
         code, out = self.asql("check")
         self.assertEqual(code, 1)
-        self.assertIn("is both the constant A.STATUS and a column of orders", out)
+        self.assertIn("status is a column of orders and also the constant A.STATUS", out)
+        self.assertIn("1 problem in 1 model", out)
 
     def test_set_quotes_a_value_for_a_constant_that_holds_text(self):
         self.project({"A.asql": "CONST SINCE = '2026-10-15';\nSELECT id FROM orders WHERE created_at >= SINCE;"})
