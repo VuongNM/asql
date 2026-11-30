@@ -173,15 +173,16 @@ class PostgresTest(Case):
         self.assertEqual([(r[0], r[2]) for r in rows], [("id", ["raw.events.id"]), ("amount", ["orders.amount"])])
 
     def test_password_is_not_printed(self):
-        url = self.url.replace("://asql@", "://asql:secret@")
+        login = self.url.split("://", 1)[1].split("@", 1)[0]  # user, or user:password
+        url = self.url if ":" in login else self.url.replace("://%s@" % login, "://%s:hunter2@" % login, 1)
+        secret = url.split("://", 1)[1].split("@", 1)[0]  # user:password
         engine = Engine(url)
-        self.assertNotIn("secret", engine.label)
+        self.assertNotIn(secret + "@", engine.label)
         lines = []
         Runner(self.pg_project({"a.R.asql": "SELECT 1 AS n"}), engine, out=lines.append).run()
-        self.assertNotIn("secret", "\n".join(lines))
-        self.assertIn("asql:***@", lines[-1])
+        self.assertNotIn(secret + "@", "\n".join(lines))
+        self.assertIn(secret.split(":")[0] + ":***@", lines[-1])
         engine.con.close()
-
 
     def test_persisted_variables_get_a_schema_named_after_the_file(self):
         import datetime

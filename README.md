@@ -216,7 +216,7 @@ The Postgres tests need a server they may create and drop databases on. Point
 tests run on a stand-in unless you set `ASQL_TEST_BQ` to a project
 ([details](docs/databases.md#how-far-bigquery-has-been-tested)).
 
-The code is about 4,500 lines in [`asql/`](asql). `lexer.py` and `parser.py`
+The code is about 5,000 lines in [`asql/`](asql). `lexer.py` and `parser.py`
 read the files, `project.py` resolves names and compiles, `semantic.py` is the
 checker, `build.py` and `engine.py` write tables.
 
