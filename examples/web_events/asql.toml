@@ -1,0 +1,7 @@
+# DuckDB project. Needs:  pip install duckdb
+db = "events.duckdb"
+schema = "seed.sql"
+
+[env.prod]
+db = "/data/warehouse.duckdb"
+prefix = "prod_"

@@ -1,0 +1,10 @@
+-- Rides per station, busiest first.
+LET per_station AS
+SELECT s.name, s.district, count(*) AS rides, sum(r.minutes) AS minutes
+FROM Rides r
+JOIN stations s ON s.id = r.station_id
+GROUP BY s.name, s.district;
+
+SELECT * FROM per_station ORDER BY rides DESC, name;
+
+EXPECT ROWS >= 1;

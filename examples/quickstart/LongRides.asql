@@ -1,0 +1,5 @@
+-- Rides.long_rides is a LET inside Rides.asql. Other files can read it by name.
+SELECT r.day, s.name AS station, r.minutes
+FROM Rides.long_rides r
+JOIN stations s ON s.id = r.station_id
+ORDER BY r.minutes DESC;

@@ -1,0 +1,4 @@
+-- Shared constants. A file with only CONSTs builds no table.
+CONST COUNTED_STATUSES = ('paid', 'shipped');
+CONST CENTS REAL = 100.0;
+CONST BIG_ORDER INTEGER = 1000;

@@ -1,0 +1,3 @@
+# An ASQL project is a folder with this file in it.
+db = "bikes.sqlite"       # where the tables live
+schema = "seed.sql"       # lets `asql check` know the raw tables without opening the database

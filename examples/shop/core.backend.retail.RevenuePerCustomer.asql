@@ -1,0 +1,19 @@
+-- Orders and Customers live in the same namespace, so no prefix is needed.
+-- Orders.counted reaches a LET inside the Orders model.
+LET orders AS
+SELECT * FROM Orders.counted;
+
+LET revenue_per_customer AS
+SELECT c.customer_id,
+       c.name,
+       count(o.order_id)          AS orders,
+       coalesce(sum(o.amount), 0) AS revenue
+FROM Customers c
+LEFT JOIN orders o ON o.customer_id = c.customer_id
+GROUP BY c.customer_id, c.name;
+
+SELECT * FROM revenue_per_customer
+ORDER BY revenue DESC;
+
+EXPECT ROWS >= 1;
+EXPECT customer_id IN (SELECT customer_id FROM Customers);

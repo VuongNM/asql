@@ -1,0 +1,6 @@
+-- No final query: the last LET is what this model returns.
+LET customers AS
+SELECT id AS customer_id, name, country
+FROM customers;
+
+EXPECT UNIQUE (customer_id);

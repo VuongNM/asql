@@ -1,0 +1,28 @@
+-- The tables the morning job writes. `asql refresh` writes each one when it is due.
+IMPORT core.backend.retail;  -- a whole namespace under a short name
+
+LET orders AS
+SELECT
+  order_id,
+  customer_id,
+  amount,
+  order_date
+FROM retail.Orders
+WHERE
+  status <> 'cancelled';
+
+LET revenue_per_customer AS
+SELECT
+  c.customer_id,
+  c.name,
+  COUNT(o.order_id) AS orders,
+  COALESCE(SUM(o.amount), 0) AS revenue
+FROM retail.Customers AS c
+LEFT JOIN orders AS o
+  ON o.customer_id = c.customer_id
+GROUP BY
+  c.customer_id,
+  c.name;
+
+PERSIST orders DAILY AT 07:00;
+PERSIST revenue_per_customer AFTER orders DAILY AT 07:30;

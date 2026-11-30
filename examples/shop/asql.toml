@@ -1,0 +1,7 @@
+# ASQL project root. Paths are relative to this file.
+db = "shop.sqlite"
+schema = "seed.sql"
+
+[env.prod]
+db = "prod.sqlite"
+prefix = "prod_"

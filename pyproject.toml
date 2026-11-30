@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+# The name "asql" on PyPI belongs to an unrelated package, so the distribution
+# is called asql-lang. The command and the import are both still `asql`.
+name = "asql-lang"
+version = "0.1.0"
+description = "SQL with variables, constants, functions and namespaces. Compiles to plain SQL and builds tables safely."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Vuong Nguyen" }]
+keywords = ["sql", "etl", "data", "analytics", "sqlite", "duckdb", "postgres", "bigquery"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: SQL",
+    "Topic :: Database",
+]
+dependencies = ["sqlglot>=28"]
+
+[project.optional-dependencies]
+duckdb = ["duckdb"]
+postgres = ["psycopg2-binary"]
+bigquery = ["google-cloud-bigquery"]
+all = ["duckdb", "psycopg2-binary", "google-cloud-bigquery"]
+test = ["pytest", "duckdb", "google-cloud-bigquery"]
+
+[project.urls]
+Homepage = "https://vuongnm.github.io/asql/"
+Source = "https://github.com/VuongNM/asql"
+Issues = "https://github.com/VuongNM/asql/issues"
+
+[project.scripts]
+asql = "asql.cli:main"
+
+[tool.setuptools]
+packages = ["asql"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,3 @@
+-- Numbers the other files share. A file with only constants builds no table.
+CONST MIN_SECONDS INTEGER = 60;   -- shorter than this is a false start, not a ride
+CONST LONG_RIDE   INTEGER = 60;   -- minutes

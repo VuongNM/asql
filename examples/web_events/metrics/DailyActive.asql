@@ -1,0 +1,19 @@
+-- Active users per day, and over a trailing window.
+IMPORT staging.Events;
+
+-- A LET with arguments. `days` is pasted into the query at each call.
+LET active_within(days) AS
+SELECT d.day, count(DISTINCT e.user_id) AS users
+FROM (SELECT DISTINCT day FROM Events) d
+JOIN Events e ON e.day BETWEEN d.day - (days - 1) AND d.day
+GROUP BY d.day;
+
+SELECT one.day,
+       one.users   AS active_today,
+       three.users AS active_3_days
+FROM active_within(1) one
+JOIN active_within(3) three USING (day)
+ORDER BY one.day;
+
+EXPECT UNIQUE (day);
+EXPECT active_3_days >= active_today;

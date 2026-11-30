@@ -1,0 +1,31 @@
+{
+  "name": "asql",
+  "displayName": "ASQL",
+  "description": "Syntax colours, go to definition, hover and problems for .asql files",
+  "version": "0.1.0",
+  "publisher": "vuongnm",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/VuongNM/asql" },
+  "engines": { "vscode": "^1.70.0" },
+  "categories": ["Programming Languages"],
+  "activationEvents": ["onLanguage:asql"],
+  "main": "./extension.js",
+  "contributes": {
+    "languages": [
+      { "id": "asql", "aliases": ["ASQL"], "extensions": [".asql"], "configuration": "./language-configuration.json" }
+    ],
+    "grammars": [
+      { "language": "asql", "scopeName": "source.asql", "path": "./syntaxes/asql.tmLanguage.json" }
+    ],
+    "configuration": {
+      "title": "ASQL",
+      "properties": {
+        "asql.command": {
+          "type": "string",
+          "default": "asql",
+          "description": "The asql command to run (full path if it is not on PATH)."
+        }
+      }
+    }
+  }
+}

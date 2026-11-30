@@ -1,0 +1,16 @@
+-- One row per event, with the day worked out once.
+-- INCREMENTAL: after the first build, a run only reads days at or after the
+-- newest day already stored, and replaces rows that share an event_id.
+BUILD AS INCREMENTAL BY day KEY event_id;
+
+SELECT event_id,
+       user_id,
+       seen_at,
+       CAST(seen_at AS DATE) AS day,
+       kind,
+       page
+FROM raw_events;
+
+EXPECT UNIQUE (event_id);
+EXPECT NOT NULL (event_id, user_id, seen_at);
+EXPECT kind IN ('view', 'signup');

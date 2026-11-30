@@ -1,0 +1,10 @@
+-- A LET can take arguments. Each call becomes its own step.
+USE core.backend.retail;
+CONST SINCE DATE = '2026-11-01';
+
+LET orders_since(start_date, min_amount) AS
+SELECT * FROM retail.Orders
+WHERE order_date >= start_date AND amount >= min_amount;
+
+SELECT order_id, customer_id, amount, order_date
+FROM orders_since(SINCE, 500);

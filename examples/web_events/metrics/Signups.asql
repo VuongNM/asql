@@ -1,0 +1,28 @@
+-- Who signed up, and how many pages they looked at first.
+IMPORT staging.Events;
+
+CONST SIGNUP = 'signup';
+
+LET signups AS
+SELECT user_id, min(seen_at) AS signed_up_at
+FROM Events
+WHERE kind = SIGNUP
+GROUP BY user_id;
+
+LET views_before AS
+SELECT s.user_id, count(*) AS views
+FROM signups s
+JOIN Events e ON e.user_id = s.user_id AND e.kind = 'view' AND e.seen_at < s.signed_up_at
+GROUP BY s.user_id;
+
+SELECT s.user_id,
+       CAST(s.signed_up_at AS DATE) AS day,
+       coalesce(v.views, 0)         AS views_before_signup
+FROM signups s
+LEFT JOIN views_before v USING (user_id)
+ORDER BY s.signed_up_at;
+
+EXPECT UNIQUE (user_id);
+
+-- Keep `signups` as a table of its own, written each morning.
+PERSIST signups DAILY AT 06:00;

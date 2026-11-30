@@ -1,0 +1,37 @@
+{
+  "name": "ASQL",
+  "scopeName": "source.asql",
+  "patterns": [
+    { "name": "comment.line.double-dash.asql", "match": "--.*$" },
+    { "name": "comment.block.asql", "begin": "/\\*", "end": "\\*/" },
+    { "name": "string.quoted.single.asql", "begin": "'", "end": "'(?!')", "patterns": [{ "match": "''", "name": "constant.character.escape.asql" }] },
+    { "name": "string.quoted.double.asql", "begin": "\"", "end": "\"" },
+    { "name": "variable.other.quoted.asql", "begin": "`", "end": "`" },
+    {
+      "match": "(?i)^\\s*(LET)\\s+([A-Za-z_]\\w*)",
+      "captures": { "1": { "name": "keyword.control.asql" }, "2": { "name": "entity.name.function.asql" } }
+    },
+    {
+      "match": "(?i)^\\s*(CONST)\\s+([A-Za-z_]\\w*)",
+      "captures": { "1": { "name": "keyword.control.asql" }, "2": { "name": "variable.other.constant.asql" } }
+    },
+    {
+      "match": "(?i)^\\s*(USE|IMPORT)\\s+([A-Za-z_][\\w.]*)",
+      "captures": { "1": { "name": "keyword.control.asql" }, "2": { "name": "entity.name.namespace.asql" } }
+    },
+    {
+      "match": "(?i)^\\s*(PERSIST)\\s+([A-Za-z_]\\w*)",
+      "captures": { "1": { "name": "keyword.control.asql" }, "2": { "name": "entity.name.function.asql" } }
+    },
+    { "name": "keyword.control.asql", "match": "(?i)^\\s*(BUILD|EXPECT)\\b" },
+    { "name": "keyword.other.asql", "match": "(?i)\\b(INCREMENTAL|KEY|ROWS|COLUMNS|UNIQUE|AFTER|DAILY|AT|STALE|FAIL|WARN|IGNORE|CONTINUE)\\b" },
+    {
+      "name": "keyword.other.sql",
+      "match": "(?i)\\b(SELECT|FROM|WHERE|GROUP|BY|HAVING|ORDER|LIMIT|OFFSET|JOIN|LEFT|RIGHT|FULL|INNER|OUTER|CROSS|ON|USING|AS|WITH|RECURSIVE|UNION|ALL|INTERSECT|EXCEPT|DISTINCT|CASE|WHEN|THEN|ELSE|END|AND|OR|NOT|IN|IS|NULL|LIKE|BETWEEN|EXISTS|OVER|PARTITION|WINDOW|ASC|DESC|TABLE|VIEW|VALUES|TRUE|FALSE|CAST)\\b"
+    },
+    { "name": "support.type.sql", "match": "(?i)\\b(INTEGER|INT|BIGINT|REAL|DOUBLE|FLOAT|NUMERIC|DECIMAL|TEXT|VARCHAR|CHAR|BOOLEAN|DATE|TIME|TIMESTAMP|DATETIME)\\b" },
+    { "name": "constant.numeric.asql", "match": "\\b\\d+(\\.\\d+)?\\b" },
+    { "name": "support.function.sql", "match": "\\b[A-Za-z_]\\w*(?=\\s*\\()" },
+    { "name": "entity.name.type.asql", "match": "\\b[A-Za-z_]\\w*(\\.[A-Za-z_]\\w*)+\\b" }
+  ]
+}

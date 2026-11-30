@@ -1,0 +1,23 @@
+-- A different branch of the tree, written as folders instead of dots.
+USE core.backend.retail;            -- now `retail.X` means core.backend.retail.X
+BUILD AS VIEW;
+CONST MIN_REVENUE = 500;
+
+LET revenue AS
+SELECT * FROM retail.RevenuePerCustomer;
+
+LET revenue AS                      -- set again: reads the previous value
+SELECT * FROM revenue WHERE revenue >= MIN_REVENUE;
+
+LET ranked AS
+SELECT c.country,
+       r.name,
+       r.revenue,
+       rank() OVER (PARTITION BY c.country ORDER BY r.revenue DESC) AS place
+FROM revenue r
+JOIN retail.Customers c USING (customer_id);
+
+SELECT country, name, revenue
+FROM ranked
+WHERE place = 1
+ORDER BY country;

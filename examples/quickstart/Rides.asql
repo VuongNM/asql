@@ -1,0 +1,22 @@
+-- One clean row per real ride.
+IMPORT Settings.*;
+
+LET rides AS
+SELECT id                 AS ride_id,
+       bike_id,
+       from_station       AS station_id,
+       date(started_at)   AS day,
+       seconds / 60       AS minutes,
+       member = 1         AS is_member
+FROM trips
+WHERE seconds >= MIN_SECONDS;
+
+LET long_rides AS
+SELECT * FROM rides WHERE minutes >= LONG_RIDE;
+
+SELECT * FROM rides;
+
+EXPECT UNIQUE (ride_id);
+EXPECT NOT NULL (ride_id, station_id, day);
+EXPECT minutes > 0;
+EXPECT station_id IN (SELECT id FROM stations);

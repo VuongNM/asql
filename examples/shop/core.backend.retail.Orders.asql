@@ -1,0 +1,27 @@
+-- One clean row per order.
+USE core.config.Settings.*;
+
+BUILD AS INCREMENTAL BY order_date KEY order_id;   -- later runs only add or replace recent orders
+
+LET orders AS
+SELECT id                    AS order_id,
+       customer_id,
+       status,
+       amount_cents / CENTS  AS amount,
+       date(created_at)      AS order_date
+FROM orders;                 -- no LET named orders yet, so this is the real table
+
+LET counted AS
+SELECT * FROM orders         -- now `orders` is the LET above
+WHERE status IN COUNTED_STATUSES;
+
+LET big AS
+SELECT * FROM counted WHERE amount >= BIG_ORDER;
+
+SELECT * FROM orders;
+
+EXPECT COLUMNS (order_id INTEGER, customer_id INTEGER, status TEXT, amount REAL, order_date DATE);
+EXPECT UNIQUE (order_id);
+EXPECT NOT NULL (order_id, customer_id, order_date);
+EXPECT amount >= 0;
+EXPECT status IN ('paid', 'shipped', 'refunded', 'cancelled');
