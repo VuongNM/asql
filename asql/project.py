@@ -352,20 +352,27 @@ class Project:
         key = tuple(name.split("."))
         if key in self.modules:
             return self.modules[key]
+        owner = self.modules.get(key[:-1]) if len(key) > 1 else None
+        inner = owner.final_binding(key[-1].lower()) if owner is not None else None
+        if inner is not None:
+            raise AsqlError("%s is a %s inside %s, and this command takes a file. To see it, run `asql shell` "
+                            "and type:  %s;" % (name, "CONST" if inner.kind == "const" else "LET",
+                                                 ".".join(key[:-1]), name))
         raise AsqlError("there is no model named %s%s" % (name, self._did_you_mean([name])))
 
     def set_constant(self, name: str, value: str) -> None:
         """Override a constant for this run. `name` is NAME or a.b.File.NAME."""
-        known = set()
+        known: Dict[str, str] = {}  # lower-case -> as written, for the suggestion
         for m in self.models():
             for d in m.decls:
                 if d.kind == "const":
-                    known.add(d.key)
-                    known.add(".".join(m.path + (d.name,)).lower())
+                    known.setdefault(d.key, d.name)
+                    full = ".".join(m.path + (d.name,))
+                    known[full.lower()] = full
         if name.lower() not in known:
             close = difflib.get_close_matches(name.lower(), sorted(known), n=1, cutoff=0.6)
             raise AsqlError("--set %s: there is no constant named %s%s" % (
-                name, name, ". Did you mean %s?" % close[0] if close else ""))
+                name, name, ". Did you mean %s?" % known[close[0]] if close else ""))
         if not value.strip():
             raise AsqlError("--set %s needs a value, like --set %s=10" % (name, name))
         self.overrides[name.lower()] = value

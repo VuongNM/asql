@@ -166,6 +166,17 @@ class ConstantsTest(Case):
         self.assertEqual(code, 1)
         self.assertIn("needs a value", out)
 
+    def test_a_let_given_where_a_file_is_wanted(self):
+        self.project({"A.asql": "LET paid AS SELECT id FROM orders;\nSELECT * FROM paid;"})
+        code, out = self.asql("compile", "A.paid")
+        self.assertEqual(code, 1)
+        self.assertIn("A.paid is a LET inside A", out)
+        self.assertNotIn("Did you mean", out)
+
+    def test_set_suggests_the_constant_as_it_is_written(self):
+        self.project({"A.asql": "CONST SINCE = '2026-10-15';\nSELECT id FROM orders WHERE created_at >= SINCE;"})
+        self.assertIn("Did you mean SINCE?", self.asql("compile", "A", "--set", "SINSE=2026-10-20")[1])
+
     def test_a_constant_used_above_the_line_that_sets_it(self):
         self.project({"A.asql": "CONST A = B + 1;\nCONST B = 2;\nSELECT A AS a;"})
         code, out = self.asql("check")
@@ -244,6 +255,7 @@ class MessagesTest(Case):
 class ConfigTest(Case):
     def test_lines_that_cannot_be_read_stop_the_run(self):
         for toml, expected in (('databse = "t.sqlite"\n', "no setting named databse"),
+                               ('db = "t.sqlite"\nshema = "s.sql"\n', "did you mean schema?"),
                                ("garbage here\n", "can't read this line"),
                                ('db = "${ASQL_NOT_SET_ANYWHERE}"\n', "is not set in the environment"),
                                ('db = "db.sqlite"\nlayout = "schema"\n', "SQLite has none"),

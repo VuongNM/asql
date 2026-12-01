@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
+import difflib
 import os
 import re
 import sys
@@ -82,7 +83,8 @@ def read_config(root: str, env: Optional[str] = None) -> Dict[str, str]:
             if not m:
                 raise AsqlError("%s: can't read this line: %s" % (where, text))
             if m.group(1) not in KEYS:
-                near = [k for k in KEYS if k.startswith(m.group(1)[:2])]
+                near = (difflib.get_close_matches(m.group(1).lower(), KEYS, n=1, cutoff=0.6)
+                        or [k for k in KEYS if k.startswith(m.group(1)[:2].lower())])
                 raise AsqlError("%s: asql has no setting named %s%s. The settings are: %s." % (
                     where, m.group(1), " (did you mean %s?)" % near[0] if near else "", ", ".join(KEYS)))
             (sections[section] if section else conf)[m.group(1)] = _toml_value(m.group(2), where)

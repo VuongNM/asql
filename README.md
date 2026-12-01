@@ -234,12 +234,13 @@ yet. CI runs the test suite against SQLite, DuckDB and a real Postgres.
 
 Not done yet:
 
-- **BigQuery on a live project**, a cap on bytes billed, partitioned and clustered tables.
-- **A Snowflake connector.**
-- **Parallel builds.** Tables build one at a time.
-- **Schedules other than daily.**
-- **Statements other than queries.** No `INSERT`, `UPDATE` or DDL of your own in a `.asql` file.
-- **Deletes in incremental tables.** They add and replace rows. Run `--full` to drop old ones.
+- BigQuery has not run a full build on a live project. There is no cap on
+  bytes billed, and no support for partitioned or clustered tables.
+- There is no Snowflake connector.
+- Tables build one at a time.
+- `DAILY` is the only schedule.
+- A `.asql` file holds queries only. No `INSERT`, `UPDATE` or DDL of your own.
+- Incremental tables add and replace rows and never delete them. Run `--full` for that.
 
 ## Speed
 

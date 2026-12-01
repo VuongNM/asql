@@ -52,7 +52,7 @@ core.
     Settings   (COUNTED_STATUSES, CENTS, BIG_ORDER)
 ```
 
-Things to try:
+Some commands to try:
 
 ```bash
 asql build

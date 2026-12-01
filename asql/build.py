@@ -277,7 +277,7 @@ class Runner:
                 lit(json.dumps(inputs, sort_keys=True)), lit(kind)),
             self._record_sql(run_id, model, "built", rows, ms, note)])
         state[self.key(model)] = (fingerprint, built_at, json.dumps(inputs), kind)
-        self.out("  built    %s  %7d rows  %5d ms  %s" % (shown, rows, ms, note))
+        self.out("  built    %s  %7d %s  %5d ms  %s" % (shown, rows, "row " if rows == 1 else "rows", ms, note))
         return True
 
     def _refuse_strangers(self, step: Step, state: Dict[str, tuple]) -> None:
